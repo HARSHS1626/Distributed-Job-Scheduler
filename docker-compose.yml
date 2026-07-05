@@ -1,0 +1,49 @@
+# One command brings up the whole system: `docker compose up`.
+# Postgres + API (with the scheduler loop) + two workers, so distributed
+# claiming is demonstrable out of the box.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: scheduler
+      POSTGRES_PASSWORD: scheduler
+      POSTGRES_DB: scheduler
+    ports: ["5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U scheduler"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  migrate:
+    build: .
+    command: ["node", "scripts/migrate.js"]
+    environment:
+      DATABASE_URL: postgres://scheduler:scheduler@db:5432/scheduler
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgres://scheduler:scheduler@db:5432/scheduler
+      JWT_SECRET: change-me-in-production
+      PORT: 3000
+    ports: ["3000:3000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  worker:
+    build: .
+    command: ["node", "worker/worker.js"]
+    environment:
+      DATABASE_URL: postgres://scheduler:scheduler@db:5432/scheduler
+      WORKER_CONCURRENCY: 5
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    deploy:
+      replicas: 2   # two workers => distributed claiming out of the box
+
+volumes:
+  pgdata:

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Conveyor — Job Scheduler</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<div id="login-view" class="login-wrap hidden">
+  <div class="login-card">
+    <div class="brand">
+      <span class="brand-mark">▮▮▮</span>
+      <h1>CONVEYOR</h1>
+      <p class="brand-sub">distributed job scheduler</p>
+    </div>
+    <div id="login-error" class="login-error hidden"></div>
+    <label>Email
+      <input type="email" id="login-email" value="demo@example.com" autocomplete="username">
+    </label>
+    <label>Password
+      <input type="password" id="login-password" autocomplete="current-password">
+    </label>
+    <button id="login-btn" class="btn btn-primary btn-block">Sign in</button>
+    <p class="login-hint">or <a href="#" id="show-register">create an account</a></p>
+    <div id="register-fields" class="hidden">
+      <label>Name <input type="text" id="reg-name"></label>
+      <label>Organization <input type="text" id="reg-org" placeholder="Acme Corp"></label>
+      <button id="register-btn" class="btn btn-block">Register</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="app-view" class="hidden">
+  <header class="topbar">
+    <div class="brand-inline"><span class="brand-mark">▮▮▮</span> CONVEYOR</div>
+    <nav class="tabs" id="tabs">
+      <button class="tab active" data-tab="overview">Overview</button>
+      <button class="tab" data-tab="queues">Queues</button>
+      <button class="tab" data-tab="jobs">Jobs</button>
+      <button class="tab" data-tab="workers">Workers</button>
+      <button class="tab" data-tab="dlq">Dead Letters</button>
+    </nav>
+    <div class="topbar-right">
+      <span class="live-dot" id="live-dot" title="polling"></span>
+      <span id="user-email" class="muted"></span>
+      <button id="logout-btn" class="btn btn-ghost">Sign out</button>
+    </div>
+  </header>
+
+  <!-- pipeline strip: the signature element -->
+  <div class="pipeline" id="pipeline">
+    <div class="stage" data-k="pending"><span class="stage-count" id="p-pending">–</span><span class="stage-name">queued</span></div>
+    <div class="flow">▸▸▸</div>
+    <div class="stage" data-k="active"><span class="stage-count" id="p-active">–</span><span class="stage-name">in flight</span></div>
+    <div class="flow">▸▸▸</div>
+    <div class="stage ok" data-k="completed"><span class="stage-count" id="p-completed">–</span><span class="stage-name">completed</span></div>
+    <div class="stage bad" data-k="dead"><span class="stage-count" id="p-dead">–</span><span class="stage-name">dead</span></div>
+  </div>
+
+  <main class="content">
+    <!-- OVERVIEW -->
+    <section id="tab-overview" class="tab-panel">
+      <div class="cards" id="overview-cards"></div>
+      <div class="panel">
+        <div class="panel-head"><h2>Throughput — last 15 minutes</h2><span class="muted">per minute</span></div>
+        <div id="chart" class="chart"></div>
+        <div class="legend">
+          <span><i class="swatch ok"></i>completed</span>
+          <span><i class="swatch bad"></i>failed attempts</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- QUEUES -->
+    <section id="tab-queues" class="tab-panel hidden">
+      <div class="panel-head"><h2>Queues</h2><span class="muted" id="queues-project"></span></div>
+      <table class="table" id="queues-table">
+        <thead><tr>
+          <th>Queue</th><th>Priority</th><th>Concurrency</th><th>Retry</th>
+          <th>Pending</th><th>Active</th><th>Completed</th><th>Dead</th><th>State</th><th></th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <!-- JOBS -->
+    <section id="tab-jobs" class="tab-panel hidden">
+      <div class="panel-head">
+        <h2>Jobs</h2>
+        <div class="filters">
+          <select id="filter-status">
+            <option value="">all statuses</option>
+            <option>queued</option><option>scheduled</option><option>claimed</option>
+            <option>running</option><option>completed</option><option>failed</option>
+            <option>cancelled</option><option>dead</option>
+          </select>
+          <select id="filter-queue"><option value="">all queues</option></select>
+        </div>
+      </div>
+      <table class="table" id="jobs-table">
+        <thead><tr>
+          <th>ID</th><th>Type</th><th>Queue</th><th>Status</th>
+          <th>Attempts</th><th>Run at</th><th>Created</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="pager">
+        <button id="prev-page" class="btn btn-ghost">‹ prev</button>
+        <span id="page-info" class="muted"></span>
+        <button id="next-page" class="btn btn-ghost">next ›</button>
+      </div>
+    </section>
+
+    <!-- WORKERS -->
+    <section id="tab-workers" class="tab-panel hidden">
+      <div class="panel-head"><h2>Workers</h2></div>
+      <div class="cards" id="workers-cards"></div>
+    </section>
+
+    <!-- DLQ -->
+    <section id="tab-dlq" class="tab-panel hidden">
+      <div class="panel-head"><h2>Dead Letter Queue</h2>
+        <span class="muted">jobs that exhausted every retry</span></div>
+      <table class="table" id="dlq-table">
+        <thead><tr>
+          <th>Type</th><th>Queue</th><th>Failure</th><th>Attempts</th><th>Moved</th><th></th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+  </main>
+
+  <!-- JOB DETAIL DRAWER -->
+  <div id="drawer-overlay" class="drawer-overlay hidden"></div>
+  <aside id="drawer" class="drawer hidden">
+    <div class="drawer-head">
+      <h2 id="drawer-title">Job</h2>
+      <button id="drawer-close" class="btn btn-ghost">✕</button>
+    </div>
+    <div id="drawer-body"></div>
+  </aside>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

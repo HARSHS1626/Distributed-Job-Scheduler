@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 480" font-family="system-ui, sans-serif">
+  <defs>
+    <marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#5b6b7f"/>
+    </marker>
+    <marker id="ao" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#f5a524"/>
+    </marker>
+    <style>
+      .s { rx: 20; stroke-width: 2; }
+      .n { fill: #d7dde6; font-size: 13px; font-weight: 600; text-anchor: middle; }
+      .e { fill: #7d8896; font-size: 10.5px; text-anchor: middle; }
+      .f { stroke: #5b6b7f; stroke-width: 1.5; fill: none; }
+      .fo { stroke: #f5a524; stroke-width: 1.5; fill: none; stroke-dasharray: 5 3; }
+    </style>
+  </defs>
+  <rect width="900" height="480" fill="#12161d"/>
+  <text x="30" y="30" font-size="12" fill="#f5a524">CONVEYOR — job lifecycle</text>
+
+  <!-- states -->
+  <rect class="s" x="60"  y="70"  width="130" height="44" fill="#5aa7e81a" stroke="#5aa7e8"/>
+  <text class="n" x="125" y="97">SCHEDULED</text>
+  <rect class="s" x="260" y="70"  width="130" height="44" fill="#5aa7e81a" stroke="#5aa7e8"/>
+  <text class="n" x="325" y="97">QUEUED</text>
+  <rect class="s" x="460" y="70"  width="130" height="44" fill="#f5a5241a" stroke="#f5a524"/>
+  <text class="n" x="525" y="97">CLAIMED</text>
+  <rect class="s" x="660" y="70"  width="130" height="44" fill="#f5a5241a" stroke="#f5a524"/>
+  <text class="n" x="725" y="97">RUNNING</text>
+
+  <rect class="s" x="660" y="220" width="130" height="44" fill="#3ecf8e1a" stroke="#3ecf8e"/>
+  <text class="n" x="725" y="247">COMPLETED</text>
+  <rect class="s" x="460" y="220" width="130" height="44" fill="#f068601a" stroke="#f06860"/>
+  <text class="n" x="525" y="247">FAILED</text>
+  <rect class="s" x="460" y="360" width="130" height="44" fill="#f068601a" stroke="#f06860"/>
+  <text class="n" x="525" y="387">DEAD</text>
+  <rect class="s" x="260" y="360" width="130" height="44" fill="#7d88961a" stroke="#7d8896"/>
+  <text class="n" x="325" y="387">CANCELLED</text>
+
+  <!-- transitions -->
+  <line class="f" x1="190" y1="92" x2="258" y2="92" marker-end="url(#a)"/>
+  <text class="e" x="224" y="84">run_at ≤ now</text>
+
+  <line class="f" x1="390" y1="92" x2="458" y2="92" marker-end="url(#a)"/>
+  <text class="e" x="424" y="84">claim (atomic)</text>
+
+  <line class="f" x1="590" y1="92" x2="658" y2="92" marker-end="url(#a)"/>
+  <text class="e" x="624" y="84">execute</text>
+
+  <line class="f" x1="725" y1="114" x2="725" y2="218" marker-end="url(#a)"/>
+  <text class="e" x="760" y="170">success</text>
+
+  <line class="f" x1="690" y1="114" x2="560" y2="218" marker-end="url(#a)"/>
+  <text class="e" x="640" y="175">error</text>
+
+  <!-- retry loop failed -> queued -->
+  <path class="fo" d="M460,238 C300,238 300,150 320,116" marker-end="url(#ao)"/>
+  <text class="e" x="350" y="200" fill="#f5a524">attempts &lt; max: requeue w/ backoff</text>
+
+  <!-- failed -> dead -->
+  <line class="f" x1="525" y1="264" x2="525" y2="358" marker-end="url(#a)"/>
+  <text class="e" x="590" y="315">attempts ≥ max</text>
+
+  <!-- queued -> cancelled -->
+  <path class="f" d="M300,114 C280,200 300,300 325,358" marker-end="url(#a)"/>
+  <text class="e" x="250" y="290">cancel</text>
+
+  <!-- dead -> queued (replay) -->
+  <path class="fo" d="M460,382 C160,382 140,150 258,100" marker-end="url(#ao)"/>
+  <text class="e" x="120" y="300" fill="#f5a524">DLQ replay</text>
+
+  <!-- reaper: running/claimed -> queued -->
+  <path class="fo" d="M660,100 C640,40 340,40 326,68" marker-end="url(#ao)"/>
+  <text class="e" x="500" y="34" fill="#f5a524">worker dies → reaper requeues (attempts preserved)</text>
+</svg>

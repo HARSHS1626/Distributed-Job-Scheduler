@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 560" font-family="system-ui, sans-serif">
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#5b6b7f"/>
+    </marker>
+    <style>
+      .box { fill: #1a2029; stroke: #2c3644; stroke-width: 1.5; rx: 8; }
+      .accent { stroke: #f5a524; stroke-width: 2; }
+      .db { fill: #16202b; stroke: #5aa7e8; stroke-width: 2; }
+      .title { fill: #d7dde6; font-size: 15px; font-weight: 700; }
+      .sub { fill: #7d8896; font-size: 11px; }
+      .lbl { fill: #9aa6b4; font-size: 11px; }
+      .flow { stroke: #5b6b7f; stroke-width: 1.5; fill: none; }
+      .flow-accent { stroke: #f5a524; stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; }
+    </style>
+  </defs>
+  <rect width="900" height="560" fill="#12161d"/>
+
+  <!-- Dashboard -->
+  <rect class="box" x="330" y="30" width="240" height="60" rx="8"/>
+  <text class="title" x="450" y="55" text-anchor="middle">Web Dashboard</text>
+  <text class="sub" x="450" y="74" text-anchor="middle">static HTML/JS · polls every 2.5s</text>
+
+  <!-- API -->
+  <rect class="box accent" x="310" y="150" width="280" height="76" rx="8"/>
+  <text class="title" x="450" y="178" text-anchor="middle">REST API — Express</text>
+  <text class="sub" x="450" y="197" text-anchor="middle">auth · queues · job submission · metrics</text>
+  <text class="sub" x="450" y="213" text-anchor="middle">scheduler loop (advisory-lock leader)</text>
+
+  <!-- Postgres -->
+  <rect class="db" x="300" y="300" width="300" height="90" rx="8"/>
+  <text class="title" x="450" y="330" text-anchor="middle" fill="#5aa7e8">PostgreSQL</text>
+  <text class="sub" x="450" y="350" text-anchor="middle">jobs table = the queue</text>
+  <text class="sub" x="450" y="367" text-anchor="middle">FOR UPDATE SKIP LOCKED · single source of truth</text>
+  <text class="sub" x="450" y="383" text-anchor="middle">executions · logs · workers · DLQ</text>
+
+  <!-- Workers -->
+  <rect class="box" x="60" y="450" width="200" height="76" rx="8"/>
+  <text class="title" x="160" y="478" text-anchor="middle">Worker 1..N</text>
+  <text class="sub" x="160" y="497" text-anchor="middle">poll → claim → execute</text>
+  <text class="sub" x="160" y="513" text-anchor="middle">heartbeat · retry · graceful drain</text>
+
+  <rect class="box" x="290" y="450" width="200" height="76" rx="8"/>
+  <text class="title" x="390" y="478" text-anchor="middle">Worker (scale-out)</text>
+  <text class="sub" x="390" y="497" text-anchor="middle">stateless · SKIP LOCKED</text>
+  <text class="sub" x="390" y="513" text-anchor="middle">no collisions by construction</text>
+
+  <!-- Scheduler callout -->
+  <rect class="box" x="640" y="450" width="200" height="76" rx="8"/>
+  <text class="title" x="740" y="474" text-anchor="middle" font-size="13">Scheduler (in API)</text>
+  <text class="sub" x="740" y="492" text-anchor="middle">promote delayed jobs</text>
+  <text class="sub" x="740" y="507" text-anchor="middle">materialize cron · reap</text>
+  <text class="sub" x="740" y="522" text-anchor="middle">stale workers</text>
+
+  <!-- flows -->
+  <line class="flow" x1="450" y1="90" x2="450" y2="148" marker-end="url(#arrow)"/>
+  <text class="lbl" x="460" y="122">HTTPS / JSON</text>
+
+  <line class="flow" x1="450" y1="226" x2="450" y2="298" marker-end="url(#arrow)"/>
+  <text class="lbl" x="460" y="266">SQL (pool)</text>
+
+  <!-- workers to db -->
+  <path class="flow-accent" d="M160,450 L160,340 L298,340" marker-end="url(#arrow)"/>
+  <text class="lbl" x="120" y="420">claim / execute</text>
+
+  <path class="flow" d="M390,450 L390,392" marker-end="url(#arrow)"/>
+  <text class="lbl" x="400" y="425">heartbeat</text>
+
+  <!-- scheduler to db -->
+  <path class="flow-accent" d="M740,450 L740,345 L602,345" marker-end="url(#arrow)"/>
+  <text class="lbl" x="655" y="420">promote / reap</text>
+
+  <text class="sub" x="30" y="25" font-size="12" fill="#f5a524">CONVEYOR — system architecture</text>
+</svg>
